@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Card Oracle</title>
+<meta name="claude:search" content="The Card Oracle is a mystical tarot reading page. Choose a reading type and either pick shuffled numbers or shuffled face-down tarot cards with your eyes closed; picks vanish so you never see them. Then watch your cards flip with positions and meanings. Dark navy and gold.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  color-scheme:dark;
+  --ink:#060919;--navy:#0c1230;--plum:#1d1240;--gold:#d8b45c;--gold-hi:#f5dd9a;--text:#efe6d0;--mute:#a7a2c4;--ivory:#f3ead2;--red:#a3262f;
+  --serif:'Palatino Linotype',Palatino,'Book Antiqua','Iowan Old Style',Georgia,serif;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  margin:0;min-height:100%;font-family:var(--serif);font-size:19px;line-height:1.55;color:var(--text);
+  background:radial-gradient(ellipse at 50% -10%,#32205f 0,transparent 55%),radial-gradient(circle at 10% 100%,#1a1040 0,transparent 45%),var(--ink);
+  background-attachment:fixed;
+}
+main{max-width:900px;margin:0 auto;padding:36px 18px 48px;text-align:center}
+h1{margin:0;font-weight:600;font-size:clamp(28px,7vw,52px);letter-spacing:.16em;line-height:1.15;
+  background:linear-gradient(180deg,var(--gold-hi),var(--gold) 65%,#a58232);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin:12px auto 0;max-width:34ch;font-style:italic;color:var(--mute);font-size:clamp(18px,3.6vw,22px)}
+.sigil{display:block;margin:0 auto 14px;width:64px;height:64px}
+.sigil g{transform-origin:32px 32px;animation:spin 70s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.screen{display:none;margin-top:30px}
+.screen.on{display:block;animation:in .45s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+h2{margin:0 0 6px;font-weight:600;font-size:clamp(24px,5vw,32px);color:var(--gold-hi)}
+.note{color:var(--mute);font-style:italic;font-size:17px;margin:26px auto 0;max-width:46ch}
+
+.seg{display:flex;max-width:520px;margin:18px auto 0;border:1px solid rgba(216,180,92,.5);border-radius:14px;overflow:hidden}
+.seg button{flex:1;font:inherit;color:var(--mute);background:none;border:0;padding:12px 10px;cursor:pointer;transition:background .25s,color .25s}
+.seg button+button{border-left:1px solid rgba(216,180,92,.35)}
+.seg button b{display:block;font-size:19px;font-weight:600}
+.seg button span{display:block;font-size:14px}
+.seg button[aria-pressed=true]{background:linear-gradient(180deg,var(--gold-hi),var(--gold));color:var(--ink)}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:24px}
+.mode{font:inherit;color:inherit;text-align:left;cursor:pointer;padding:18px 20px;border-radius:12px;border:1px solid rgba(216,180,92,.38);
+  background:linear-gradient(160deg,var(--plum),var(--navy));transition:transform .2s,box-shadow .25s,border-color .2s}
+.mode:hover{transform:translateY(-3px);border-color:var(--gold);box-shadow:0 0 22px rgba(216,180,92,.28)}
+.mode b{display:block;font-size:21px;color:var(--gold-hi);font-weight:600}
+.mode span{display:block;color:var(--mute);font-size:16px;margin-top:2px}
+.mode i{display:inline-block;margin-top:10px;font-style:normal;font-size:15px;padding:2px 12px;border:1px solid rgba(216,180,92,.5);border-radius:999px;color:var(--gold)}
+
+.btn{font:inherit;font-weight:600;font-size:19px;letter-spacing:.06em;cursor:pointer;padding:13px 32px;border-radius:999px;border:1.5px solid var(--gold);
+  color:var(--gold-hi);background:linear-gradient(180deg,rgba(216,180,92,.2),rgba(216,180,92,.04));transition:transform .2s,box-shadow .25s,background .25s,color .25s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 0 24px rgba(216,180,92,.45);background:var(--gold);color:var(--ink)}
+.btn.ghost{border-color:rgba(216,180,92,.4);color:var(--mute);background:none}
+.btn:focus-visible,.tile:focus-visible,.mode:focus-visible,.seg button:focus-visible,textarea:focus-visible{outline:3px solid var(--gold-hi);outline-offset:3px}
+.count{display:inline-block;margin:6px 0 0;padding:2px 16px;border:1px solid rgba(216,180,92,.5);border-radius:999px;color:var(--gold)}
+.qwrap{margin:24px auto 0;max-width:520px;text-align:left}
+.qwrap label{display:block;margin-bottom:6px;color:var(--gold-hi)}
+textarea{width:100%;min-height:84px;resize:vertical;font:inherit;color:var(--text);padding:12px 14px;border-radius:10px;border:1px solid rgba(216,180,92,.5);background:rgba(0,0,0,.35)}
+.err{min-height:1.5em;color:#ff9f9f;font-size:17px;margin:6px 0 0}
+.breath{margin:28px auto 26px;max-width:24ch;font-size:clamp(22px,4.4vw,29px);font-style:italic;animation:breathe 6s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:.65}50%{opacity:1}}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+
+.prog{margin:0 auto 22px;max-width:420px}
+.prog p{margin:0 0 8px;color:var(--gold-hi);font-size:21px}
+.bar{height:6px;border-radius:99px;background:rgba(216,180,92,.18);overflow:hidden}
+.bar div{height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold-hi));transition:width .4s ease}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px;padding:0;margin:0;list-style:none}
+.grid.cards{grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:8px}
+.tile{width:100%;aspect-ratio:3/4;min-height:60px;font:inherit;font-weight:600;font-size:clamp(21px,4.6vw,27px);color:var(--text);cursor:pointer;padding:0;
+  border-radius:10px;border:1px solid rgba(216,180,92,.38);background:linear-gradient(160deg,var(--plum),var(--navy));
+  transition:transform .15s,border-color .2s,box-shadow .25s,opacity .35s,background .35s;touch-action:manipulation}
+.tile:hover:not(:disabled){transform:translateY(-3px);border-color:var(--gold);box-shadow:0 0 16px rgba(216,180,92,.35)}
+.tile:active:not(:disabled){transform:scale(.93)}
+.tile:disabled{cursor:default}
+.tile.back,.cardback{aspect-ratio:5/7;background:
+  radial-gradient(circle at 50% 50%,rgba(216,180,92,.5) 0 2px,transparent 3px),
+  repeating-linear-gradient(45deg,#24154f 0 5px,#160c36 5px 10px);border:1px solid var(--gold);border-radius:8px;position:relative}
+.tile.back::after,.cardback::after{content:"";position:absolute;inset:4px;border:1px solid rgba(216,180,92,.55);border-radius:5px}
+.tile.gone{background:transparent;border:1px dashed rgba(216,180,92,.12);box-shadow:none;opacity:.5}
+.tile.gone::after{display:none}
+
+.sum{margin:18px auto 0;max-width:560px;text-align:left}
+.sum p{margin:0 0 6px}.sum span{color:var(--mute);font-style:italic}
+.meth{margin:14px auto 0;max-width:560px;padding:10px 16px;border:1px solid rgba(216,180,92,.5);border-radius:10px;color:var(--gold-hi);text-align:left}
+.items{display:grid;gap:18px;margin:26px 0 0;padding:0;list-style:none}
+.item{display:flex;gap:18px;align-items:flex-start;text-align:left;padding:16px;border-radius:14px;border:1px solid rgba(216,180,92,.25);background:rgba(18,12,48,.55)}
+.txt{flex:1;min-width:0}
+.txt .pos{margin:0;color:var(--mute);font-style:italic;font-size:16px}
+.txt h3{margin:0;font-size:24px;font-weight:600;color:var(--gold-hi)}
+.txt .meta{margin:0 0 6px;color:var(--gold);font-size:16px}
+.txt .chose{margin:0 0 6px;font-size:16px;color:var(--mute)}
+.txt .ans{margin:0 0 4px;font-weight:600;color:var(--gold-hi)}
+.txt p.t{margin:0;font-size:18px}
+@media (max-width:520px){.item{flex-direction:column;align-items:center;text-align:center}.txt{text-align:left}}
+
+/* card face + flip */
+.flip{width:112px;flex:none;aspect-ratio:5/7;position:relative;perspective:700px}
+.flip>*{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.flip .cardback{transform:rotateY(180deg)}
+.flip .face{animation:turn .9s ease-out both;animation-delay:calc(var(--i)*.7s + .3s)}
+.flip .cardback{animation:turnb .9s ease-out both;animation-delay:calc(var(--i)*.7s + .3s)}
+@keyframes turn{from{transform:rotateY(180deg)}to{transform:rotateY(0)}}
+@keyframes turnb{from{transform:rotateY(0)}to{transform:rotateY(-180deg)}}
+.face{border-radius:8px;background:var(--ivory);color:#16183a;border:2px solid var(--gold);box-shadow:inset 0 0 0 3px var(--ivory),inset 0 0 0 4px rgba(216,180,92,.8),0 0 18px rgba(216,180,92,.3);display:flex;align-items:center;justify-content:center;flex-direction:column}
+.face.red{color:var(--red)}
+.face .cr{position:absolute;top:7px;left:9px;font-weight:700;font-size:15px;line-height:1.05;text-align:center}
+.face .cr.b{top:auto;left:auto;bottom:7px;right:9px;transform:rotate(180deg)}
+.face .g{font-size:46px;line-height:1}
+.face .L{font-size:30px;font-weight:700;line-height:1;margin-bottom:2px}
+.face .n{font-size:12px;font-style:italic;margin-top:4px}
+.msg{min-height:1.6em;margin-top:18px;color:var(--gold-hi);font-style:italic}
+.actions{margin-top:28px}
+@media (max-width:480px){.grid{grid-template-columns:repeat(5,1fr);gap:8px}.grid.cards{grid-template-columns:repeat(6,1fr);gap:6px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.flip .cardback{display:none}}
+.flip{width:128px}
+.tf{display:block;padding:0;background:none}
+.tf svg{width:100%;height:100%;display:block;border-radius:6px}
+.tf .fr{fill:hsl(var(--h) 55% 88%);stroke:#d8b45c;stroke-width:1.4}
+.tf .bn{fill:#f3ead2;stroke:#d8b45c}
+.tf .tt{font-family:Georgia,serif;font-size:8px;font-weight:700;fill:#241748;text-anchor:middle}
+.tf .tn{font-size:6.6px}
+.tf .a{fill:none;stroke:#241748;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tf .f,.tf .r,.tf .b,.tf .w,.tf .k,.tf .pip{stroke:#241748;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round}
+.tf .f{fill:#d8b45c}.tf .r{fill:#a3262f}.tf .b{fill:#3b5ba5}.tf .w{fill:#f8f1dc}.tf .k{fill:#241748}
+.tf .pip{fill:hsl(var(--h) 62% 68%)}
+.grid.cards .tile{min-height:0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="cup" viewBox="0 0 20 20"><path d="M4 3h12c0 7-2 10-6 10S4 10 4 3z"/><path d="M10 13v4M6 18h8"/></symbol>
+<symbol id="pent" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9"/><path d="M10 3.5l1.7 4.8h5l-4 3 1.5 4.8L10 13.2l-4.2 2.9 1.5-4.8-4-3h5z"/></symbol>
+<symbol id="wand" viewBox="0 0 20 20"><path d="M10 1v18M10 6C6 5 5 3 5 1c4 0 5 2 5 5zM10 11c4-1 5-3 5-5-4 0-5 2-5 5z"/></symbol>
+<symbol id="sword" viewBox="0 0 20 20"><path d="M10 1l2.4 11H7.6zM5 12.5h10M10 12.5V19"/></symbol>
+<symbol id="star" viewBox="0 0 20 20"><path d="M10 1l2.5 6.5 7 .3-5.5 4.4 1.9 6.8L10 15l-5.9 4 1.9-6.8L.5 7.8l7-.3z"/></symbol>
+</defs></svg>
+<main>
+  <svg class="sigil" viewBox="0 0 64 64" fill="none" stroke="#d8b45c" stroke-width="1.2" aria-hidden="true">
+    <g><circle cx="32" cy="32" r="29" stroke-dasharray="2 5"/><path d="M32 2v9M32 53v9M2 32h9M53 32h9"/></g>
+    <circle cx="32" cy="32" r="20"/><path d="M32 15l5.5 12.5L50 32l-12.5 4.5L32 49l-5.5-12.5L14 32l12.5-4.5z" fill="#d8b45c" fill-opacity=".22"/>
+  </svg>
+  <h1>THE CARD ORACLE</h1>
+  <p class="sub">Trust your intuition. Choose your numbers. Discover your cards.</p>
+
+  <section id="modes" class="screen on" aria-label="Choose a reading">
+    <h2>Choose how you will pick</h2>
+    <div class="seg" role="group" aria-label="Selection method">
+      <button type="button" id="mNum" aria-pressed="true"><b>Number Method</b><span>52 shuffled numbers</span></button>
+      <button type="button" id="mCard" aria-pressed="false"><b>Tarot Card Method</b><span>78 shuffled Tarot cards</span></button>
+    </div>
+    <h2 style="margin-top:30px">Then choose your reading</h2>
+    <div class="modes" id="modeList"></div>
+    <p class="note">Tarot readings are symbolic interpretations, not guaranteed predictions.</p>
+  </section>
+
+  <section id="setup" class="screen" aria-label="Prepare">
+    <h2 id="setupTitle"></h2>
+    <span class="count" id="setupCount"></span>
+    <div class="qwrap" id="qwrap">
+      <label for="q" id="qlabel">Your question</label>
+      <textarea id="q" maxlength="240"></textarea>
+      <p class="err" id="err" role="alert"></p>
+    </div>
+    <p class="breath">Take a deep breath. Close your eyes. Trust your intuition. Select your numbers.</p>
+    <div class="row">
+      <button class="btn" id="begin" type="button">Begin Selection</button>
+      <button class="btn ghost" id="back" type="button">Change Reading</button>
+    </div>
+  </section>
+
+  <section id="pick" class="screen" aria-label="Selection">
+    <div class="prog"><p id="progText" aria-live="polite"></p><div class="bar"><div id="fill"></div></div></div>
+    <ul class="grid" id="grid"></ul>
+    <div class="row actions"><button class="btn ghost" id="restart" type="button">Restart</button></div>
+  </section>
+
+  <section id="result" class="screen" aria-label="Your reading">
+    <h2>Your reading</h2>
+    <div class="sum">
+      <p><span>Reading Mode: </span><b id="rMode"></b></p>
+      <p id="rQwrap"><span>Question: </span><b id="rQ"></b></p>
+      <p><span>Cards drawn: </span><b id="rTotal"></b></p>
+    </div>
+    <div class="meth" id="rMeth"></div>
+    <ol class="items" id="items"></ol>
+    <div class="row actions">
+      <button class="btn" id="copy" type="button">Copy My Reading</button>
+      <button class="btn ghost" id="again" type="button">Start New Reading</button>
+    </div>
+    <div class="msg" id="msg" role="status" aria-live="polite"></div>
+    <p class="note">Tarot readings are symbolic interpretations, not guaranteed predictions.</p>
+  </section>
+</main>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var P = {
+    q:['Current situation','Hidden influence or challenge','Possible outcome'],
+    gen:['Present situation','Main challenge','Subconscious influence','Recent past','Conscious goal','Near future','Personal attitude','External influences','Hopes and fears','Possible outcome'],
+    car:['Current position','Main obstacle','Hidden influence','Recent past','Professional goal','Near future','Your attitude at work','Workplace influences','Hopes and fears','Likely outcome'],
+    lov:['Your feelings',"Other person's perspective",'Current relationship situation','Hidden challenges','Possible development','Guidance'],
+    yn:['The answer'],
+    fin:['Current finances','Main challenge','Hidden influence','Opportunity','Near-term development','Financial guidance']
+  };
+  var MODES = [
+    {name:'One Specific Question', n:3, q:true, ql:'Your specific question', p:P.q, desc:'Current situation, hidden challenge, possible outcome.'},
+    {name:'General Life Reading', n:10, p:P.gen, desc:'Your overall life direction.'},
+    {name:'Career Reading', n:10, p:P.car, desc:'Professional growth, opportunities and direction.'},
+    {name:'Love and Relationship Reading', n:6, p:P.lov, desc:'Feelings, perspectives, challenges and guidance.'},
+    {name:'Yes or No Reading', n:1, q:true, ql:'Your one clear question', yn:true, p:P.yn, desc:'A single card answers a single question.'},
+    {name:'Financial Reading', n:6, p:P.fin, desc:'Finances, opportunities, challenges and direction.'}
+  ];
+  function mon(k){ var d = new Date(); d = new Date(d.getFullYear(), d.getMonth() + k, 1); return d.toLocaleString('en-US', {month:'long', year:'numeric'}); }
+  var MP5 = ['Theme of the month','Opportunity','Challenge','Advice','How the month may close'], YP = [];
+  for (var k = 0; k < 12; k++) YP.push(mon(k));
+  MODES.push(
+    {name:'Current Life Reading', n:5, p:['Where you are now','What supports you','What challenges you','What to release','Guidance for the road ahead'], desc:'Where you stand right now and what to do next.'},
+    {name:'Current Month Reading (' + mon(0) + ')', n:5, p:MP5, desc:mon(0) + ': theme, opportunity, challenge and advice.'},
+    {name:'Next Month Reading (' + mon(1) + ')', n:5, p:MP5, desc:mon(1) + ': what to prepare for and how it may unfold.'},
+    {name:'Year Ahead Reading (' + mon(0) + ' to ' + mon(11) + ')', n:12, p:YP, desc:'One card for each of the next twelve months.'}
+  );
+
+  // One fixed deterministic deck mapping, shared by both methods
+  var SUITS = [{play:'Hearts',tarot:'Cups',g:'\u2665',red:1,area:'emotions, relationships and the heart'},
+               {play:'Diamonds',tarot:'Pentacles',g:'\u2666',red:1,area:'money, work and material security'},
+               {play:'Clubs',tarot:'Wands',g:'\u2663',red:0,area:'energy, ambition and action'},
+               {play:'Spades',tarot:'Swords',g:'\u2660',red:0,area:'thoughts, conflict and decisions'}];
+  var RN = ['Ace','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Page','Queen','King'];
+  var RS = ['A','2','3','4','5','6','7','8','9','10','P','Q','K'];
+  var RP = ['a fresh start and untapped potential','balance, choice and partnership','growth, collaboration and early results','stability, rest and consolidation',
+    'conflict, loss or a testing change','harmony, generosity and easing movement','reflection, patience and weighing options','movement, mastery and focused effort',
+    'near completion, resilience and self-reliance','a culmination and the weight of a cycle ending','curiosity, messages and a learner\u2019s mindset',
+    'mature, nurturing command of this realm','authority and full mastery of this realm'];
+  var YN = 'YUYUNYUYYNYUY'; // base lean per rank; Swords lean harder
+  var RNT = ['Ace','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Page','Knight','Queen','King'];
+  var RPT = RP.slice(0,11).concat(['pursuit, movement and committed action'], RP.slice(11));
+  var YNT = 'YUYUNYUYYNYYUY', MY = 'UYUYYYYYYUYYUNYNNYUYYY';
+  var MN = ['The Fool','The Magician','The High Priestess','The Empress','The Emperor','The Hierophant','The Lovers','The Chariot','Strength','The Hermit','Wheel of Fortune','Justice','The Hanged Man','Death','Temperance','The Devil','The Tower','The Star','The Moon','The Sun','Judgement','The World'];
+  var MP = ['a leap of faith and new beginnings','willpower, skill and turning ideas into action','intuition, mystery and inner knowing','abundance, nurturing and creative growth','structure, authority and stable foundations','tradition, guidance and shared values','union, alignment and a meaningful choice','determination, direction and hard-won victory','gentle courage, patience and inner resolve','solitude, reflection and the search for truth','cycles, luck and turning points','fairness, truth and accountability','a pause, surrender and a new perspective','an ending that clears space for transformation','balance, moderation and healing blends','attachment, temptation and self-imposed limits','sudden upheaval and necessary revelation','hope, renewal and quiet faith','illusion, dreams and the unconscious','joy, clarity and success','awakening, reckoning and a calling','completion, wholeness and fulfilment'];
+  var ROM = ['0','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI'];
+  var SID = ['cup','pent','wand','sword'], HUE = [215,130,20,265];
+  function U(id,x,y,z,c,t){ return '<use href="#'+id+'" x="'+(x-z/2)+'" y="'+(y-z/2)+'" width="'+z+'" height="'+z+'" class="'+c+'"'+(t||'')+'/>'; }
+  // original Tarot-inspired artwork for the 22 Major Arcana
+  var MA = [
+    '<circle class="f" cx="74" cy="38" r="9"/><path class="w" d="M12 108V84h44v24z"/><path class="r" d="M60 108l14-24 14 24z"/><circle class="f" cx="34" cy="56" r="6"/><path class="a" d="M34 62v14M34 68l-9 6M34 68l10-8M34 76l-6 8M34 76l8 8M46 56l10 28"/>',
+    '<circle class="a" cx="43" cy="30" r="6"/><circle class="a" cx="57" cy="30" r="6"/><circle class="f" cx="50" cy="46" r="6"/><path class="r" d="M50 52l-14 38h28z"/><path class="a" d="M44 60L32 40"/><rect class="w" x="24" y="92" width="52" height="7"/>'+U('cup',34,84,12,'pip')+U('sword',50,84,12,'pip')+U('pent',66,84,12,'pip'),
+    '<rect class="k" x="14" y="26" width="12" height="80"/><rect class="w" x="74" y="26" width="12" height="80"/><path class="f" d="M50 28a13 13 0 1 0 0 26 10 13 0 0 1 0-26z"/><circle class="f" cx="50" cy="62" r="6"/><path class="b" d="M50 68l-16 40h32z"/>',
+    '<circle class="w" cx="50" cy="50" r="16"/><path class="a" d="M50 66v28M40 80h20M20 106c-2-20 4-32 12-42M80 106c2-20-4-32-12-42"/>'+U('star',50,50,14,'pip'),
+    '<rect class="r" x="26" y="32" width="48" height="76"/><path class="a" d="M38 42c-14-6-14 12 0 10M62 42c14-6 14 12 0 10"/><circle class="f" cx="50" cy="52" r="7"/><path class="b" d="M50 59l-14 40h28z"/><path class="a" d="M72 58v44"/>',
+    '<path class="a" d="M50 24v50M42 32h16M38 42h24M34 52h32M50 74v34"/><circle class="f" cx="28" cy="88" r="5"/><circle class="f" cx="72" cy="88" r="5"/><path class="r" d="M28 93l-9 15h18zM72 93l-9 15h18z"/>',
+    '<circle class="f" cx="50" cy="36" r="11"/><path class="a" d="M50 18v-4M36 36h-5M64 36h5M40 26l-3-3M60 26l3-3"/><circle class="f" cx="30" cy="74" r="5"/><circle class="f" cx="70" cy="74" r="5"/><path class="r" d="M30 79l-9 29h18z"/><path class="b" d="M70 79l-9 29h18z"/><path class="r" d="M50 96c-12-9-12-18-5-18 3 0 5 2 5 4 0-2 2-4 5-4 7 0 7 9-5 18z"/>',
+    '<rect class="b" x="22" y="28" width="56" height="9"/><circle class="f" cx="34" cy="32" r="2"/><circle class="f" cx="50" cy="32" r="2"/><circle class="f" cx="66" cy="32" r="2"/><circle class="f" cx="50" cy="52" r="6"/><path class="r" d="M50 58l-12 20h24z"/><rect class="w" x="24" y="76" width="52" height="24"/><circle class="a" cx="34" cy="104" r="7"/><circle class="a" cx="66" cy="104" r="7"/>',
+    '<circle class="a" cx="43" cy="30" r="6"/><circle class="a" cx="57" cy="30" r="6"/><circle class="a" cx="68" cy="84" r="18"/><circle class="f" cx="68" cy="84" r="12"/><circle class="f" cx="32" cy="54" r="6"/><path class="w" d="M32 60l-14 48h28z"/><path class="a" d="M40 78l16 4"/>',
+    '<path class="w" d="M6 108l30-34 24 34z"/><path class="a" d="M26 36v72M44 68l16-12"/><path class="b" d="M44 66l-14 42h28z"/><circle class="b" cx="44" cy="60" r="6"/><rect class="f" x="60" y="52" width="16" height="20"/>'+U('star',68,62,11,'pip'),
+    '<circle class="w" cx="50" cy="68" r="30"/><circle class="f" cx="50" cy="68" r="9"/><path class="a" d="M50 38v60M20 68h60M29 47l42 42M71 47L29 89"/><circle class="f" cx="14" cy="30" r="5"/><circle class="f" cx="86" cy="30" r="5"/><circle class="f" cx="14" cy="106" r="5"/><circle class="f" cx="86" cy="106" r="5"/>',
+    '<path class="w" d="M50 26l5 8v52h-10V34z"/><path class="a" d="M44 88h12M24 48h52M50 40v8"/><path class="f" d="M24 48l-9 20h18zM76 48l-9 20h18z"/><rect class="r" x="46" y="94" width="8" height="14"/>',
+    '<path class="a" d="M16 28h68M30 28v78M70 28v78M50 28v18"/><circle class="a" cx="50" cy="84" r="11"/><circle class="f" cx="50" cy="84" r="6"/><path class="b" d="M42 50h16l-3 26h-10z"/><path class="a" d="M46 50l-4 14M54 50l4 14"/>',
+    '<circle class="w" cx="50" cy="50" r="15"/><circle class="k" cx="44" cy="48" r="3.5"/><circle class="k" cx="56" cy="48" r="3.5"/><path class="a" d="M42 62v7M50 62v7M58 62v7M72 28v80M72 28c-26 0-36 14-38 26"/><circle class="r" cx="28" cy="100" r="6"/>',
+    '<path class="a" d="M50 40c-20-16-34-6-32 12M50 40c20-16 34-6 32 12M30 90c12 10 28 10 40 0"/><circle class="f" cx="50" cy="48" r="6"/><path class="w" d="M50 54l-12 40h24z"/>'+U('cup',24,82,16,'pip')+U('cup',76,82,16,'pip'),
+    U('star',50,32,26,'pip',' transform="rotate(180 50 32)"')+'<path class="a" d="M42 56l-6-12M58 56l6-12M42 80L26 98M58 80l16 18"/><circle class="r" cx="50" cy="66" r="9"/><path class="k" d="M50 75l-16 30h32z"/><circle class="f" cx="24" cy="100" r="5"/><circle class="f" cx="76" cy="100" r="5"/>',
+    '<path class="w" d="M38 48h24l3 58H35z"/><path class="f" d="M34 48h32l-3-10H37z"/><path class="f" d="M74 24L58 48h11L55 74"/><rect class="k" x="45" y="62" width="10" height="12"/><circle class="f" cx="22" cy="66" r="4"/><circle class="f" cx="80" cy="92" r="4"/><path class="a" d="M24 40l6 6M20 56l8 2M78 60l-6 4"/>',
+    U('star',50,38,34,'pip')+U('star',16,30,9,'pip')+U('star',84,32,9,'pip')+U('star',14,62,9,'pip')+U('star',86,60,9,'pip')+'<circle class="f" cx="50" cy="84" r="5"/><path class="w" d="M50 89l-10 12h20z"/><path class="a" d="M10 106c12-8 20 6 40 0s28 6 40 0"/>',
+    '<circle class="w" cx="50" cy="44" r="18"/><path class="f" d="M50 26a18 18 0 0 0 0 36 11 18 0 0 1 0-36z"/><rect class="w" x="14" y="70" width="14" height="38"/><rect class="w" x="72" y="70" width="14" height="38"/><path class="f" d="M40 108l8-36h4l8 36z"/>',
+    '<circle class="f" cx="50" cy="54" r="16"/><path class="a" d="M50 28v-8M50 80v8M24 54h-8M76 54h8M32 36l-6-6M68 36l6-6M32 72l-6 6M68 72l6 6"/><circle class="k" cx="44" cy="52" r="2"/><circle class="k" cx="56" cy="52" r="2"/><circle class="f" cx="50" cy="98" r="5"/><rect class="r" x="14" y="104" width="72" height="8"/>',
+    '<circle class="f" cx="50" cy="36" r="6"/><path class="a" d="M50 42c-20-10-30 0-32 14M50 42c20-10 30 0 32 14M24 34v22M18 40h12"/><path class="f" d="M56 40l24-8-3 22z"/><circle class="f" cx="26" cy="86" r="5"/><circle class="f" cx="50" cy="90" r="5"/><circle class="f" cx="74" cy="86" r="5"/><rect class="w" x="14" y="96" width="24" height="10"/><rect class="w" x="38" y="98" width="24" height="10"/><rect class="w" x="62" y="96" width="24" height="10"/>',
+    '<ellipse class="a" cx="50" cy="68" rx="28" ry="40" style="stroke-width:5;stroke:#4a8a52"/><circle class="f" cx="50" cy="52" r="5"/><path class="r" d="M50 58l-8 14 8 12 8-12z"/><path class="a" d="M46 84l-6 20M54 84l8 20"/><circle class="f" cx="16" cy="32" r="5"/><circle class="f" cx="84" cy="32" r="5"/><circle class="f" cx="16" cy="104" r="5"/><circle class="f" cx="84" cy="104" r="5"/>'
+  ];
+  function pips(s,r){
+    var n = r+1, id = SID[s], o = '', p;
+    if (n === 1) return U(id,50,70,46,'pip');
+    var six = [[32,38],[68,38],[32,71],[68,71],[32,104],[68,104]];
+    if (n === 2) p = [[50,40],[50,102]];
+    else if (n === 3) p = [[50,36],[50,71],[50,106]];
+    else if (n === 4) p = [[32,44],[68,44],[32,98],[68,98]];
+    else if (n === 5) p = [[32,44],[68,44],[32,98],[68,98],[50,71]];
+    else if (n === 6) p = six;
+    else if (n === 7) p = six.concat([[50,54]]);
+    else if (n === 8) p = six.concat([[50,54],[50,88]]);
+    else { p = [[32,32],[68,32],[32,55],[68,55],[32,83],[68,83],[32,106],[68,106]]; p.push(n === 9 ? [50,69] : [50,43]); if (n === 10) p.push([50,95]); }
+    var z = n <= 3 ? 24 : n <= 6 ? 22 : n <= 8 ? 20 : 17;
+    p.forEach(function(q){ o += U(id,q[0],q[1],z,'pip'); });
+    return o;
+  }
+  function court(s,r){
+    var K = r === 13, Q = r === 12, N = r === 11, big = Q || K, o = '';
+    if (K) o += '<rect class="a" x="26" y="32" width="48" height="76"/>';
+    if (N) o += '<path class="w" d="M12 108c0-22 8-30 18-34l8 10-6 8c-2 6-2 12 0 16z"/><path class="r" d="M28 74l-4-12 10 6z"/>';
+    o += big ? '<path class="pip" d="M50 58l-18 50h36z"/>' : '<path class="pip" d="M50 62l-12 38h24z"/>';
+    o += '<circle class="f" cx="50" cy="'+(big?48:50)+'" r="7"/>';
+    if (Q) o += '<path class="f" d="M42 42l3-8 5 4 5-4 3 8z"/>';
+    else if (K) o += '<path class="f" d="M41 42l1-12 5 6 3-8 3 8 5-6 1 12z"/>';
+    else if (N) o += '<path class="r" d="M43 48a7 7 0 0 1 14 0z"/><path class="a" d="M50 40c4-8 10-6 12-2"/>';
+    else o += '<path class="r" d="M42 46l8-12 8 12z"/>';
+    return o + U(SID[s],70,76,22,'pip');
+  }
+  function mk(maj,n,s,r){
+    var c = {maj:maj,n:n,s:s,r:r};
+    if (maj){ c.title = MN[n]; c.phrase = MP[n]; c.base = MY.charAt(n); }
+    else { c.title = RNT[r]+' of '+SUITS[s].tarot; c.phrase = RPT[r]; c.base = YNT.charAt(r); c.area = SUITS[s].area; }
+    return c;
+  }
+  function tcard(i){ return i < 22 ? mk(1,i) : mk(0,0,Math.floor((i-22)/14),(i-22)%14); }   // 78-card Tarot deck
+  function info(id){                                                                       // 52-number mapping (unchanged)
+    var s = Math.floor((id-1)/13), r0 = (id-1)%13, c = mk(0,0,s,r0 <= 10 ? r0 : r0+1);
+    c.id = id; c.jack = r0 === 10; return c;
+  }
+  function yesno(c){
+    var a = c.base;
+    if (!c.maj && c.s === 3){ a = a === 'Y' ? 'U' : 'N'; }
+    return a === 'Y' ? 'Yes' : a === 'N' ? 'No' : 'Uncertain';
+  }
+
+  // Fisher-Yates with unbiased random integers
+  function rnd(n){
+    var c = window.crypto || window.msCrypto;
+    if (!c || !c.getRandomValues) return Math.floor(Math.random()*n);
+    var a = new Uint32Array(1), lim = Math.floor(4294967296/n)*n;
+    do { c.getRandomValues(a); } while (a[0] >= lim);
+    return a[0] % n;
+  }
+  function shuffle(arr){
+    for (var i = arr.length-1; i > 0; i--){ var j = rnd(i+1), t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+    return arr;
+  }
+
+  var screens = ['modes','setup','pick','result'];
+  var method = 'number', mode = null, question = '', order = [], used = {}, picks = [], locked = false, timer = null;
+  function show(n){ screens.forEach(function(s){ $(s).classList.toggle('on', s === n); }); window.scrollTo({top:0}); }
+  function cards(n){ return n + (n === 1 ? ' card' : ' cards'); }
+  function mname(){ return method === 'number' ? 'Number Method' : 'Tarot Card Method'; }
+
+  function setMethod(m){
+    method = m;
+    $('mNum').setAttribute('aria-pressed', m === 'number');
+    $('mCard').setAttribute('aria-pressed', m === 'card');
+  }
+  $('mNum').onclick = function(){ setMethod('number'); };
+  $('mCard').onclick = function(){ setMethod('card'); };
+
+  MODES.forEach(function(m){
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'mode';
+    b.innerHTML = '<b></b><span></span><i></i>';
+    b.querySelector('b').textContent = m.name;
+    b.querySelector('span').textContent = m.desc;
+    b.querySelector('i').textContent = cards(m.n);
+    b.onclick = function(){ choose(m); };
+    $('modeList').appendChild(b);
+  });
+  function choose(m){
+    mode = m;
+    $('setupTitle').textContent = m.name;
+    $('setupCount').textContent = mname() + ' \u00b7 ' + cards(m.n) + ' required';
+    $('qwrap').style.display = m.q ? 'block' : 'none';
+    if (m.q){ $('qlabel').textContent = m.ql + ' (optional)'; $('q').placeholder = 'Leave blank to see your cards first. You can add your question when you paste the reading.'; }
+    $('q').value = ''; $('err').textContent = '';
+    show('setup');
+  }
+  $('back').onclick = function(){ mode = null; show('modes'); };
+
+  $('begin').onclick = function(){
+    if (!mode) return;
+    question = '';
+    if (mode.q){
+      question = $('q').value.replace(/\s+/g,' ').trim();
+    }
+    var deck = [], N = method === 'card' ? 78 : 52; for (var i = 1; i <= N; i++) deck.push(i);
+    order = shuffle(deck);                 // fresh shuffle of all 52 for every reading
+    used = {}; picks = []; locked = false;
+    var g = $('grid'); g.innerHTML = '';
+    g.className = 'grid' + (method === 'card' ? ' cards' : '');
+    order.forEach(function(id, pos){
+      var li = document.createElement('li'), b = document.createElement('button');
+      b.type = 'button'; b.dataset.p = pos;     // only a position, never an identity
+      if (method === 'number'){ b.className = 'tile'; b.textContent = id; b.setAttribute('aria-label','Number ' + id); }
+      else { b.className = 'tile back'; b.setAttribute('aria-label','Face-down card'); }
+      li.appendChild(b); g.appendChild(li);
+    });
+    progress(); show('pick');
+  };
+
+  $('grid').addEventListener('click', function(e){
+    var t = e.target.closest('.tile');
+    if (!t || t.disabled || locked || !mode) return;
+    var pos = parseInt(t.dataset.p, 10);
+    if (isNaN(pos) || used[pos] || picks.length >= mode.n) return;
+    used[pos] = true;
+    picks.push(order[pos]);                // exact selection order, in memory only
+    t.disabled = true; t.className = 'tile gone'; t.textContent = '';
+    t.removeAttribute('data-p'); t.setAttribute('aria-label','Chosen');
+    progress();
+    if (picks.length === mode.n){
+      locked = true;
+      var all = $('grid').querySelectorAll('.tile');
+      for (var i = 0; i < all.length; i++) all[i].disabled = true;
+      timer = setTimeout(showResult, 900);
+    }
+  });
+  function progress(){
+    $('progText').textContent = picks.length + ' of ' + cards(mode.n) + ' selected';
+    $('fill').style.width = (picks.length / mode.n * 100) + '%';
+  }
+
+  function faceHTML(c){
+    var art = c.maj ? MA[c.n] : c.r >= 10 ? court(c.s,c.r) : pips(c.s,c.r);
+    return '<div class="face tf" style="--h:' + (c.maj ? c.n*16 : HUE[c.s]) + '"><svg viewBox="0 0 100 140" aria-hidden="true">' +
+      '<rect class="fr" x="4" y="4" width="92" height="132" rx="5"/>' +
+      (c.maj ? '<text class="tt" x="50" y="17">' + ROM[c.n] + '</text>' : '') + art +
+      '<rect class="bn" x="8" y="117" width="84" height="15" rx="2"/><text class="tt tn" x="50" y="127.5">' + c.title + '</text></svg></div><div class="cardback"></div>';
+  }
+  function interp(c, pos){
+    return 'In the position of \u201c' + (/\d/.test(pos) ? pos : pos.toLowerCase()) + '\u201d, ' + (c.maj ? c.title : 'the ' + c.title) + ' speaks of ' + c.phrase + '. ' +
+      (c.maj ? 'As a Major Arcana card, it marks a significant life theme rather than a passing event.'
+             : 'As a suit of ' + SUITS[c.s].tarot + ', it colours this with ' + c.area + '.');
+  }
+  function el(tag, cls, txt){ var e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; }
+
+  function showResult(){
+    $('rMode').textContent = mode.name;
+    $('rQwrap').style.display = question ? 'block' : 'none';
+    $('rQ').textContent = question;
+    $('rTotal').textContent = picks.length;
+    $('rMeth').textContent = method === 'number'
+      ? 'Number Method: you chose shuffled numbers. Each number is revealed beside the Tarot card it stands for.'
+      : 'Tarot Card Method: you chose from 78 shuffled face-down Tarot cards. Each is revealed in the order you chose it.';
+    var list = $('items'); list.innerHTML = '';
+    picks.forEach(function(id, i){
+      var c = method === 'card' ? tcard(id-1) : info(id), pos = mode.p[i];
+      var li = el('li','item'), fl = el('div','flip');
+      fl.style.setProperty('--i', i); fl.innerHTML = faceHTML(c);
+      var tx = el('div','txt');
+      tx.appendChild(el('p','pos', (i+1) + ' of ' + picks.length + ' \u00b7 ' + pos));
+      tx.appendChild(el('h3','', c.title));
+      tx.appendChild(el('p','meta', method === 'number'
+        ? 'Rank: ' + RNT[c.r] + (c.jack ? ' (Jack)' : '') + ' \u00b7 Suit: ' + SUITS[c.s].tarot + ' (' + SUITS[c.s].play + ') \u00b7 Number ' + c.id
+        : (c.maj ? 'Major Arcana \u00b7 ' + ROM[c.n] : 'Minor Arcana \u00b7 Rank: ' + RNT[c.r] + ' \u00b7 Suit: ' + SUITS[c.s].tarot)));
+      tx.appendChild(el('p','chose', method === 'number' ? 'You chose number ' + c.id + '.' : 'You chose this card.'));
+      if (mode.yn){
+        var a = yesno(c);
+        tx.appendChild(el('p','ans', 'Answer: ' + a));
+        tx.appendChild(el('p','t', 'Traditionally ' + c.title + ' carries ' + c.phrase + (c.maj ? '' : ' in the realm of ' + c.area) + ', which leans toward ' + a.toLowerCase() + (a === 'Uncertain' ? ': the matter is still unsettled.' : '.')));
+      } else tx.appendChild(el('p','t', interp(c, pos)));
+      li.appendChild(fl); li.appendChild(tx); list.appendChild(li);
+    });
+    $('msg').textContent = '';
+    show('result');
+  }
+
+  function formatted(){
+    var head = 'Reading Mode: ' + mode.name + '\n\n' + (question ? 'Question: ' + question + '\n\n' : '');
+    if (method === 'card')
+      return head + 'Selection Method: Tarot Card Method\n\nMy Tarot Selection:\n' +
+        picks.map(function(id, i){ return (i+1) + '. ' + mode.p[i] + ': ' + tcard(id-1).title; }).join('\n');
+    return head + 'My Tarot Selection:\n' + picks.join(', ');
+  }
+  function fallbackCopy(text){
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly','');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+    var ok = false; try { ok = document.execCommand('copy'); } catch(e){}
+    document.body.removeChild(ta); return ok;
+  }
+  $('copy').onclick = function(){
+    var text = formatted();
+    function done(ok){ $('msg').textContent = ok ? 'Copied. Paste your reading into ChatGPT for a deeper interpretation.' : 'Copy was blocked by your browser. Please copy the numbers by hand.'; }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(fallbackCopy(text)); });
+    else done(fallbackCopy(text));
+  };
+  function reset(){
+    clearTimeout(timer);
+    mode = null; picks = []; used = {}; order = []; question = ''; locked = false;
+    $('grid').innerHTML = ''; $('items').innerHTML = ''; $('q').value = ''; $('msg').textContent = '';
+    show('modes');
+  }
+  $('again').onclick = reset;
+  $('restart').onclick = reset;
+})();
+</script>
+</body>
+</html>
